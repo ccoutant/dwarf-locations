@@ -312,7 +312,7 @@ using `DW_OP_piece`. For example GPUs often store doubles in two
     base    | 100 101 102 103                 108 ... |
             +-----------------------------------------+
 
-([Try it!](https://barisaktemur.github.io/dwarf-locstack/?context=%28%29&input=DW_OP_addr+0x100%0ADW_OP_addr+0x200%0ADW_OP_lit4+%3B+offset%0ADW_OP_lit4+%3B+width%0ADW_OP_overlay%0A))
+([Try it!](https://intel.github.io/dwarf-evaluator/?context=%28%29&input=DW_OP_addr+0x100%0ADW_OP_addr+0x200%0ADW_OP_lit4+%3B+offset%0ADW_OP_lit4+%3B+width%0ADW_OP_overlay%0A))
 
 A similar construct using the piece operators would be as follows:
 
@@ -321,7 +321,7 @@ A similar construct using the piece operators would be as follows:
     DW_OP_addr 0x200
     DW_OP_piece (4)
 
-([Try it!](https://barisaktemur.github.io/dwarf-locstack/?context=%28%29&input=DW_OP_addr+0x100%0ADW_OP_piece+4%0ADW_OP_addr+0x200%0ADW_OP_piece+4%0A))
+([Try it!](https://intel.github.io/dwarf-evaluator/?context=%28%29&input=DW_OP_addr+0x100%0ADW_OP_piece+4%0ADW_OP_addr+0x200%0ADW_OP_piece+4%0A))
 
 However, there is a difference. The piece operator creates a location
 referencing composite storage which is 8 bytes long. It is assumed
@@ -366,7 +366,7 @@ location.
                 |+--------------------------------+|
                 +---------------------------------++
 
-([Try it!](https://barisaktemur.github.io/dwarf-locstack/?context=%28%29&input=DW_OP_composite%0ADW_OP_addr+0x100%0ADW_OP_lit0++%3B+offset+0%0ADW_OP_lit4++%3B+width+4%0ADW_OP_overlay%0ADW_OP_addr+0x200%0ADW_OP_lit4++%3B+offset+4%0ADW_OP_lit4++%3B+width+4%0ADW_OP_overlay%0A))
+([Try it!](https://intel.github.io/dwarf-evaluator/?context=%28%29&input=DW_OP_composite%0ADW_OP_addr+0x100%0ADW_OP_lit0++%3B+offset+0%0ADW_OP_lit4++%3B+width+4%0ADW_OP_overlay%0ADW_OP_addr+0x200%0ADW_OP_lit4++%3B+offset+4%0ADW_OP_lit4++%3B+width+4%0ADW_OP_overlay%0A))
 
 However, it is currently believed that in most cases the extra step of
 making the underlying storage an empty composite is unnecessary.  The
@@ -381,7 +381,7 @@ leave a section undefined.
      DW_OP_piece (4)
      DW_OP_piece (4)
 
-([Try it!](https://barisaktemur.github.io/dwarf-locstack/?context=%28%29&input=DW_OP_reg0%0ADW_OP_piece+4%0ADW_OP_piece+4%0A))
+([Try it!](https://intel.github.io/dwarf-evaluator/?context=%28%28TargetReg+0+%22abcd%22%29%29&input=DW_OP_reg0%0ADW_OP_piece+4%0ADW_OP_piece+4%0A))
 
 To do the same thing with overlays, the undefined portion must be
 explicit. Either by using it as the underlying base storage:
@@ -393,7 +393,7 @@ explicit. Either by using it as the underlying base storage:
     DW_OP_lit4
     DW_OP_overlay
 
-([Try it!](https://barisaktemur.github.io/dwarf-locstack/?context=%28%0A%28TargetReg+0+%2212345678%22%29%0A%29&input=DW_OP_undefined%0ADW_OP_reg0%0ADW_OP_lit0%0ADW_OP_lit4%0ADW_OP_overlay%0A))
+([Try it!](https://intel.github.io/dwarf-evaluator/?context=%28%0A%28TargetReg+0+%2212345678%22%29%0A%29&input=DW_OP_undefined%0ADW_OP_reg0%0ADW_OP_lit0%0ADW_OP_lit4%0ADW_OP_overlay%0A))
 
 or by making the actual bytes undefined:
 
@@ -404,7 +404,7 @@ or by making the actual bytes undefined:
     DW_OP_lit4
     DW_OP_overlay
 
-([Try it!](https://barisaktemur.github.io/dwarf-locstack/?context=%28%0A%28TargetReg+0+%2212345678%22%29%0A%29&input=DW_OP_reg0%0ADW_OP_undefined%0ADW_OP_lit4%0ADW_OP_lit4%0ADW_OP_overlay%0A))
+([Try it!](https://intel.github.io/dwarf-evaluator/?context=%28%0A%28TargetReg+0+%2212345678%22%29%0A%29&input=DW_OP_reg0%0ADW_OP_undefined%0ADW_OP_lit4%0ADW_OP_lit4%0ADW_OP_overlay%0A))
 
 In the former case, the resulting composite storage has the size of
 the undefined storage (i.e., the largest address space or register).
@@ -430,7 +430,7 @@ example:
     DW_OP_lit8
     DW_OP_overlay
 
-([Try it!](https://barisaktemur.github.io/dwarf-locstack/?context=%28%0A%28TargetReg+0+%2212345678%22%29%0A%28TargetReg+1+%22abcdefgh%22%29%0A%29&input=DW_OP_reg0++%3B+assume+a+64b+general+purpose+register%0ADW_OP_reg1++%3B+another+64b+register%0ADW_OP_lit16+%3B+well+beyond+the+8+bytes+of+reg0%0ADW_OP_lit8%0ADW_OP_overlay%0A))
+([Try it!](https://intel.github.io/dwarf-evaluator/?context=%28%0A%28TargetReg+0+%2212345678%22%29%0A%28TargetReg+1+%22abcdefgh%22%29%0A%29&input=DW_OP_reg0++%3B+assume+a+64b+general+purpose+register%0ADW_OP_reg1++%3B+another+64b+register%0ADW_OP_lit16+%3B+well+beyond+the+8+bytes+of+reg0%0ADW_OP_lit8%0ADW_OP_overlay%0A))
 
 This would leave the offsets between 8 (end of `reg0`) and 15
 (beginning of `reg1`) undefined.
@@ -570,7 +570,9 @@ Move the rest of the existing section into subsection 3.11.1 Piece Operations:
 >
 >  ...
 
-### Add Section 3.11.2
+
+### Section 3.11.2 [NEW]
+
 Add a new Section 3.11.2 after "Composite Piece Description Operations",
 called "Overlay Operations".
 
@@ -588,71 +590,68 @@ called "Overlay Operations".
 >
 > 1. `DW_OP_overlay`
 >
->   ![DW_OP_overlay](../images/issue-260127-1/op-overlay.png)
+>     ![DW_OP_overlay](../images/issue-260127-1/op-overlay.png)
 >
->   `DW_OP_overlay` pushes a new composite location whose storage is
->   the result of replacing a selection of bytes in the storage of
->   `base location` with the specified bytes from the storage of
->   `overlay location`.
+>     `DW_OP_overlay` pushes a new composite location whose storage is
+>     the result of replacing a selection of bytes in the storage of
+>     `base location` with the specified bytes from the storage of
+>     `overlay location`.
 >
->   The selection of bytes obtained from the storage of `overlay
->   location` is referred to as the `overlay`. The `overlay` begins at
->   `overlay location` and has a size of `width`. The `width` cannot
->   extend beyond the bounds of the storage of `overlay location` or
->   else the expression is invalid.
+>     The selection of bytes obtained from the storage of `OVERLAYLOC`
+>     is referred to as the "overlay". The overlay begins at
+>     `OVERLAYLOC` and has a size of `WIDTH`. The width cannot
+>     extend beyond the bounds of the storage of `OVERLAYLOC` or
+>     else the expression is invalid.
 >
->   The selection of bytes replaced in the storage of `base location`
->   is referred to as the `overlay base`. It begins at `base location`
->   offset by `offset` and has a size of `width`.
+>     The selection of bytes replaced in the storage of `BASELOC`
+>     is referred to as the "overlay base". It begins at `BASELOC`
+>     offset by `OFFSET` and has a size of `WIDTH`.
 >
->   *If the `width` is zero and offset is within the bounds of the
->   base location's storage, then as an optimization consumer may
->   leave the `base location` on the top of the stack rather than
->   creating composite storage.*
+>     *If `WIDTH` is zero and `OFFSET` is within the bounds of the
+>     base location's storage, then as an optimization consumer may
+>     leave `BASELOC` on the top of the stack rather than
+>     creating composite storage.*
 >
->   If the `overlay base` extends beyond the bounds of the storage of
->   `base location`, the storage of the resulting location is first
->   extended by adding undefined storage sufficient to cover the
->   `overlay base`.
+>     If the overlay base extends beyond the bounds of the storage of
+>     `BASELOC`, the storage of the resulting location is first
+>     extended by adding undefined storage sufficient to cover the
+>     overlay base.
 >
->   The offset of the resulting location is the offset of `base
->   location`.
+>     The offset of the resulting location is the offset of `BASELOC`.
 >
-> The action is the same for `DW_OP_bit_overlay`, except that the
-> overlay size and overlay offset are specified in bits rather than
-> bytes.
+>     The action is the same for `DW_OP_bit_overlay`, except that the
+>     overlay size and overlay offset are specified in bits rather than
+>     bytes.
 >
 > 2. `DW_OP_bit_overlay`
 >
->   ![DW_OP_overlay](../images/issue-260127-1/op-overlay.png)
+>     ![DW_OP_bit_overlay](../images/issue-260127-1/op-overlay.png)
 >
->   `DW_OP_bit_overlay` pushes a new composite location whose storage
->   is the result of replacing a selection of bits in the storage of
->   `base location` with the specified bits from the storage of `overlay
->   location`.
+>     `DW_OP_bit_overlay` pushes a new composite location whose storage
+>     is the result of replacing a selection of bits in the storage of
+>     `BASELOC` with the specified bits from the storage of `OVERLAYLOC`.
 >
->   The selection of bits obtained from the storage of `overlay
->   location` is referred to as the `overlay`. The `overlay` begins at
->   `overlay location` and has a size in bits of `width`. The `width`
->   cannot extend beyond the bounds of the storage of `overlay
->   location` or else the expression is invalid.
+>     The selection of bits obtained from the storage of `OVERLAYLOC`
+>     is referred to as the "overlay". The overlay begins at
+>     `OVERLAYLOC` and has a size in bits of `WIDTH`. The width
+>     cannot extend beyond the bounds of the storage of `OVERLAYLOC`
+>     or else the expression is invalid.
 >
->   The selection of bits replaced in the storage of `base location`
->   is referred to as the `overlay base`. It begins at `base location`
->   offset by `offset` and has a size of ` width` in bits.
+>     The selection of bits replaced in the storage of `BASELOC`
+>     is referred to as the "overlay base". It begins at `BASELOC`
+>     offset by `OFFSET` and has a size of `WIDTH` in bits.
 >
->   *If the `overlay width` is zero and `offset` is within the bounds
->   of the base location's storage, then the consumer may leave the
->   `base location` on the top of the stack rather than creating
->   composite storage.*
+>     *If `WIDTH` is zero and `OFFSET` is within the bounds
+>     of the base location's storage, then the consumer may leave
+>     `BASELOC` on the top of the stack rather than creating
+>     composite storage.*
 >
->   If the `overlay base` extends beyond the bounds of the storage of
->   `base location`, the storage of the resulting location is first
->   extended by adding undefined storage sufficient to cover the
->   `overlay base`.
+>     If the overlay base extends beyond the bounds of the storage of
+>     `BASELOC`, the storage of the resulting location is first
+>     extended by adding undefined storage sufficient to cover the
+>     overlay base.
 >
->   The offset of the resulting location is the offset of `base
->   location`.
+>     The offset of the resulting location is the offset of `BASELOC`.
 
 ### Section 8.7.1 "DWARF Expressions"
 
@@ -669,11 +668,11 @@ Add the following rows to Table 8.9 "DWARF Operation Encodings":
 
 After the piece example:
 
-    DW_OP_composite
-    DW_OP_reg3
-    DW_OP_piece (4)
-    DW_OP_reg10
-    DW_OP_piece (2)
+>     DW_OP_composite
+>     DW_OP_reg3
+>     DW_OP_piece (4)
+>     DW_OP_reg10
+>     DW_OP_piece (2)
 
 Replace:
 
@@ -687,31 +686,31 @@ With:
 >   structure were passed by value using two 32 bit registers. An
 >   overlay can do the same thing. On a little endian machine the
 >   expression would be:
-
-    DW_OP_reg3
-    DW_OP_reg10
-    DW_OP_lit4
-    DW_OP_lit2
-    DW_OP_overlay
-
+>
+>     DW_OP_reg3
+>     DW_OP_reg10
+>     DW_OP_lit4
+>     DW_OP_lit2
+>     DW_OP_overlay
+>
 >   and on a big endian machine the expression would likely be:
-
-    DW_OP_reg3
-    DW_OP_reg10
-    DW_OP_lit2
-    DW_OP_offset
-    DW_OP_lit4
-    DW_OP_lit2
-    DW_OP_overlay
+>
+>     DW_OP_reg3
+>     DW_OP_reg10
+>     DW_OP_lit2
+>     DW_OP_offset
+>     DW_OP_lit4
+>     DW_OP_lit2
+>     DW_OP_overlay
 
 Then after the example:
 
-    DW_OP_composite
-    DW_OP_reg0
-    DW_OP_piece (4)
-    DW_OP_piece (4)
-    DW_OP_fbreg (-12)
-    DW_OP_piece (4)
+>     DW_OP_composite
+>     DW_OP_reg0
+>     DW_OP_piece (4)
+>     DW_OP_piece (4)
+>     DW_OP_fbreg (-12)
+>     DW_OP_piece (4)
 
 Replace:
 
@@ -727,75 +726,75 @@ With:
 >   situation most likely would occur in the case where the object
 >   lives at FB-20 but the first four bytes got promoted and the next
 >   four bytes got optimized away giving us the expression:
-
-    DW_OP_fbreg (-20) ; the default location
-    DW_OP_reg0        ; the promoted 32b variable
-    DW_OP_lit0
-    DW_OP_lit4
-    DW_OP_overlay
-    DW_OP_undefined   ; the variable that was optimized away
-    DW_OP_lit4
-    DW_OP_lit4
-    DW_OP_overlay
-
+>
+>     DW_OP_fbreg (-20) ; the default location
+>     DW_OP_reg0        ; the promoted 32b variable
+>     DW_OP_lit0
+>     DW_OP_lit4
+>     DW_OP_overlay
+>     DW_OP_undefined   ; the variable that was optimized away
+>     DW_OP_lit4
+>     DW_OP_lit4
+>     DW_OP_overlay
+>
 >   This location can be incrementally built up as optimization passes
 >   act on the variable promoting some portions and optimizing out
 >   others.
-
+>
 >   Assuming that reg0 is a 32b register, and the end result is known
 >   a more compact way to specify the location is to create an overlay
 >   on top of reg0. Because any gap between the end of the base
 >   storage and the overlay is undefined, thhis leaves a hole of
 >   undefined storage between the last bit of reg0 and the beginning
 >   of the value in fbreg(-12).
-
-    DW_OP_reg0
-    DW_OP_fbreg (-12)
-    DW_OP_lit8
-    DW_OP_lit4
-    DW_OP_overlay
+>
+>     DW_OP_reg0
+>     DW_OP_fbreg (-12)
+>     DW_OP_lit8
+>     DW_OP_lit4
+>     DW_OP_overlay
 
 After the example below:
 
-    DW_OP_composite
-    DW_OP_lit1
-    DW_OP_stack_value
-    DW_OP_piece (4)
-    DW_OP_breg3 (0)
-    DW_OP_breg4 (0)
-    DW_OP_plus
-    DW_OP_stack_value
-    DW_OP_piece (4)
+>     DW_OP_composite
+>     DW_OP_lit1
+>     DW_OP_stack_value
+>     DW_OP_piece (4)
+>     DW_OP_breg3 (0)
+>     DW_OP_breg4 (0)
+>     DW_OP_plus
+>     DW_OP_stack_value
+>     DW_OP_piece (4)
 
 > The object value is found in an anonymous (virtual) location whose
 > value consists of two pieces, given in memory address order: the 4
 > byte value 1 followed by the four byte value computed from the sum
-> of the contents of r3 and r4
+> of the contents of r3 and r4.
 
 Add:
 
 > The equivalent expression using overlays would be:
-
-    DW_OP_lit1
-    DW_OP_stack_value # while 1 can fit into a single byte stack_value
-                      # promotes it to a generic type
-    DW_OP_breg3 (0)
-    DW_OP_breg4 (0)
-    DW_OP_plus
-    DW_OP_stack_value
-    DW_OP_lit4
-    DW_OP_lit4
-    DW_OP_overlay
+>
+>     DW_OP_lit1
+>     DW_OP_stack_value # while 1 can fit into a single byte stack_value
+>                       # promotes it to a generic type
+>     DW_OP_breg3 (0)
+>     DW_OP_breg4 (0)
+>     DW_OP_plus
+>     DW_OP_stack_value
+>     DW_OP_lit4
+>     DW_OP_lit4
+>     DW_OP_overlay
 
 After:
 
-    DW_OP_composite
-    DW_OP_reg0
-    DW_OP_bit_piece (1, 31)
-    DW_OP_bit_piece (7, 0)
-    DW_OP_reg1
-    DW_OP_piece (1)
-
+>     DW_OP_composite
+>     DW_OP_reg0
+>     DW_OP_bit_piece (1, 31)
+>     DW_OP_bit_piece (7, 0)
+>     DW_OP_reg1
+>     DW_OP_piece (1)
+>
 >   A variable whose first bit resides in the 31st bit of register 0,
 >   whose next seven bits are undefined and whose second byte resides
 >   in register 1.
@@ -803,18 +802,18 @@ After:
 Add:
 
 > A similar expression done with bit overlays:
-
-    DW_OP_reg0
-    DW_OP_lit31
-    DW_OP_bit_offset
-    DW_OP_lit0
-    DW_OP_lit1
-    DW_OP_bit_overlay
-    DW_OP_reg1
-    DW_OP_lit8
-    DW_OP_lit8
-    DW_OP_bit_overlay
-
+>
+>     DW_OP_reg0
+>     DW_OP_lit31
+>     DW_OP_bit_offset
+>     DW_OP_lit0
+>     DW_OP_lit1
+>     DW_OP_bit_overlay
+>     DW_OP_reg1
+>     DW_OP_lit8
+>     DW_OP_lit8
+>     DW_OP_bit_overlay
+>
 > While this looks considerably longer, the piece operators take
 > inline operands while the overlay operators have stack operands. The
 > extra stack operands take more operations, but the same number of
@@ -824,128 +823,128 @@ Add:
 
 Replace:
 
-    21$:   DW_TAG_variable
-           DW_AT_name("s")
-           DW_AT_type(reference to S at 1$)
-           DW_AT_location(expression=
-                DW_OP_breg5(1) DW_OP_stack_value DW_OP_piece(2)
-                DW_OP_breg5(2) DW_OP_stack_value DW_OP_piece(1)
-                DW_OP_breg5(3) DW_OP_stack_value DW_OP_piece(1))
+>     21$:   DW_TAG_variable
+>            DW_AT_name("s")
+>            DW_AT_type(reference to S at 1$)
+>            DW_AT_location(expression=
+>                 DW_OP_breg5(1) DW_OP_stack_value DW_OP_piece(2)
+>                 DW_OP_breg5(2) DW_OP_stack_value DW_OP_piece(1)
+>                 DW_OP_breg5(3) DW_OP_stack_value DW_OP_piece(1))
 
 With:
 
-    21$:   DW_TAG_variable
-           DW_AT_name("s")
-           DW_AT_type(reference to S at 1$)
-           DW_AT_location(expression=
-                DW_OP_breg5(1) DW_OP_stack_value
-                DW_OP_breg5(2) DW_OP_stack_value
-                DW_OP_lit2 DW_OP_lit1 DW_OP_overlay
-                DW_OP_breg5(3) DW_OP_lit3 DW_OP_lit1 DW_OP_overlay)
+>     21$:   DW_TAG_variable
+>            DW_AT_name("s")
+>            DW_AT_type(reference to S at 1$)
+>            DW_AT_location(expression=
+>                 DW_OP_breg5(1) DW_OP_stack_value
+>                 DW_OP_breg5(2) DW_OP_stack_value
+>                 DW_OP_lit2 DW_OP_lit1 DW_OP_overlay
+>                 DW_OP_breg5(3) DW_OP_lit3 DW_OP_lit1 DW_OP_overlay)
 
 ### Section D.13 Figure D.68 C implicit pointer example #2
 
 Replace:
 
-    98$: DW_LLE_start_end[<label0 in main> .. <label1 in main>)
-            DW_OP_lit1 DW_OP_stack_value DW_OP_piece(4)
-            DW_OP_lit2 DW_OP_stack_value DW_OP_piece(4)
-        DW_LLE_start_end[<label1 in main> .. <label2 in main>)
-            DW_OP_lit2 DW_OP_stack_value DW_OP_piece(4)
-            DW_OP_lit2 DW_OP_stack_value DW_OP_piece(4)
-        DW_LLE_start_end[<label2 in main> .. <label3 in main>)
-            DW_OP_lit2 DW_OP_stack_value DW_OP_piece(4)
-            DW_OP_lit3 DW_OP_stack_value DW_OP_piece(4)
-        DW_LLE_end_of_list
+>     98$: DW_LLE_start_end[<label0 in main> .. <label1 in main>)
+>             DW_OP_lit1 DW_OP_stack_value DW_OP_piece(4)
+>             DW_OP_lit2 DW_OP_stack_value DW_OP_piece(4)
+>         DW_LLE_start_end[<label1 in main> .. <label2 in main>)
+>             DW_OP_lit2 DW_OP_stack_value DW_OP_piece(4)
+>             DW_OP_lit2 DW_OP_stack_value DW_OP_piece(4)
+>         DW_LLE_start_end[<label2 in main> .. <label3 in main>)
+>             DW_OP_lit2 DW_OP_stack_value DW_OP_piece(4)
+>             DW_OP_lit3 DW_OP_stack_value DW_OP_piece(4)
+>         DW_LLE_end_of_list
 
 With:
 
-    98$: DW_LLE_start_end[<label0 in main> .. <label1 in main>)
-            DW_OP_lit1 DW_OP_stack_value DW_OP_lit2 DW_OP_stack_value
-            DW_OP_lit4 DW_OP_lit4 DW_OP_overlay
-        DW_LLE_start_end[<label1 in main> .. <label2 in main>)
-            DW_OP_lit2 DW_OP_stack_value DW_OP_lit2 DW_OP_stack_value
-            DW_OP_lit4 DW_OP_lit4 DW_OP_overlay
-        DW_LLE_start_end[<label2 in main> .. <label3 in main>)
-            DW_OP_lit2 DW_OP_stack_value DW_OP_lit3 DW_OP_stack_value
-            DW_OP_lit4 DW_OP_lit4 DW_OP_overlay
-        DW_LLE_end_of_list
+>     98$: DW_LLE_start_end[<label0 in main> .. <label1 in main>)
+>             DW_OP_lit1 DW_OP_stack_value DW_OP_lit2 DW_OP_stack_value
+>             DW_OP_lit4 DW_OP_lit4 DW_OP_overlay
+>         DW_LLE_start_end[<label1 in main> .. <label2 in main>)
+>             DW_OP_lit2 DW_OP_stack_value DW_OP_lit2 DW_OP_stack_value
+>             DW_OP_lit4 DW_OP_lit4 DW_OP_overlay
+>         DW_LLE_start_end[<label2 in main> .. <label3 in main>)
+>             DW_OP_lit2 DW_OP_stack_value DW_OP_lit3 DW_OP_stack_value
+>             DW_OP_lit4 DW_OP_lit4 DW_OP_overlay
+>         DW_LLE_end_of_list
 
 ### Section D.18 SIMD Lane Example
 
 Replace figure "D.8? SIMD Lane Example: DWARF Encoding" with:
 
-    DW_TAG_subprogram
-    DW_AT_name ("vec_add")
-    DW_AT_num_lanes .vallist.0
-    DW_TAG_formal_parameter
-        DW_AT_name ("dst")
-        DW_AT_type (reference to type: pointer to int)
-        DW_AT_location .loclist.1
-    DW_TAG_formal_parameter
-        DW_AT_name ("src")
-        DW_AT_type (reference to type: pointer to int)
-        DW_AT_location .loclist.2
-    DW_TAG_formal_parameter
-        DW_AT_name ("len")
-        DW_AT_type (reference to type int)
-        DW_AT_location DW_OP_reg2
-    ...
-    DW_TAG_variable
-        DW_AT_name ("i")
-        DW_AT_type (reference to type int)
-        DW_AT_location .loclist.3
-    ...
-    $DP1: DW_TAG_dwarf_procedure # Used by src in loclist.1
-              DW_AT_location [
-                DW_OP_breg1 (0)   # base location of the array
-                DW_OP_regx v1     # location of the overlay
-                DW_OP_breg3 (0)
-                DW_OP_lit4
-                DW_OP_mul         # the offset of the overlay in bytes
-                DW_OP_constu (32) # sizeof(int)*num_lanes
-                DW_OP_overlay
-                ]
-    $DP2:  DW_TAG_dwarf_procedure # Used by dst in loclist.2
-              DW_AT_location [
-                DW_OP_breg0 (0)
-                DW_OP_regx v0
-                DW_OP_breg3 (0)
-                DW_OP_lit4
-                DW_OP_mul
-                DW_OP_constu (32)
-                DW_OP_overlay
-                ]
-    .vallist.0:
-        range [.l1, .l2)
-            DW_OP_lit8
-        end-of-list
-
-    .loclist.1:          # src
-        range [.l0, .l1)
-            DW_OP_reg1
-        range [.l1, .l2)
-            DW_OP_implicit_pointer ($DP1, 0)
-        range [.l2, .l4)
-            DW_OP_reg1
-    .loclist.2:          # dst
-        range [.l0, .l1)
-            DW_OP_reg0
-        range [.l1, .l2)
-            DW_OP_implicit_pointer ($DP2, 0)
-        range [.l2, .l4)
-            DW_OP_reg0
-    .loclist.3:          # i
-        range [.l0, .l1)
-            DW_OP_reg3
-        range [.l1, .l2)
-            DW_OP_breg3 (0)
-            DW_OP_push_lane
-            DW_OP_plus
-            DW_OP_stack_value
-        range [.l2, .l4)
-            DW_OP_reg3
-        end-of-list
+>     DW_TAG_subprogram
+>     DW_AT_name ("vec_add")
+>     DW_AT_num_lanes .vallist.0
+>     DW_TAG_formal_parameter
+>         DW_AT_name ("dst")
+>         DW_AT_type (reference to type: pointer to int)
+>         DW_AT_location .loclist.1
+>     DW_TAG_formal_parameter
+>         DW_AT_name ("src")
+>         DW_AT_type (reference to type: pointer to int)
+>         DW_AT_location .loclist.2
+>     DW_TAG_formal_parameter
+>         DW_AT_name ("len")
+>         DW_AT_type (reference to type int)
+>         DW_AT_location DW_OP_reg2
+>     ...
+>     DW_TAG_variable
+>         DW_AT_name ("i")
+>         DW_AT_type (reference to type int)
+>         DW_AT_location .loclist.3
+>     ...
+>     $DP1: DW_TAG_dwarf_procedure # Used by src in loclist.1
+>               DW_AT_location [
+>                 DW_OP_breg1 (0)   # base location of the array
+>                 DW_OP_regx v1     # location of the overlay
+>                 DW_OP_breg3 (0)
+>                 DW_OP_lit4
+>                 DW_OP_mul         # the offset of the overlay in bytes
+>                 DW_OP_constu (32) # sizeof(int)*num_lanes
+>                 DW_OP_overlay
+>                 ]
+>     $DP2:  DW_TAG_dwarf_procedure # Used by dst in loclist.2
+>               DW_AT_location [
+>                 DW_OP_breg0 (0)
+>                 DW_OP_regx v0
+>                 DW_OP_breg3 (0)
+>                 DW_OP_lit4
+>                 DW_OP_mul
+>                 DW_OP_constu (32)
+>                 DW_OP_overlay
+>                 ]
+>     .vallist.0:
+>         range [.l1, .l2)
+>             DW_OP_lit8
+>         end-of-list
+>
+>     .loclist.1:          # src
+>         range [.l0, .l1)
+>             DW_OP_reg1
+>         range [.l1, .l2)
+>             DW_OP_implicit_pointer ($DP1, 0)
+>         range [.l2, .l4)
+>             DW_OP_reg1
+>     .loclist.2:          # dst
+>         range [.l0, .l1)
+>             DW_OP_reg0
+>         range [.l1, .l2)
+>             DW_OP_implicit_pointer ($DP2, 0)
+>         range [.l2, .l4)
+>             DW_OP_reg0
+>     .loclist.3:          # i
+>         range [.l0, .l1)
+>             DW_OP_reg3
+>         range [.l1, .l2)
+>             DW_OP_breg3 (0)
+>             DW_OP_push_lane
+>             DW_OP_plus
+>             DW_OP_stack_value
+>         range [.l2, .l4)
+>             DW_OP_reg3
+>         end-of-list
 
 ---
 2026-12-02: Updated diagrams to match editorial standard
