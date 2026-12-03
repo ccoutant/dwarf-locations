@@ -511,9 +511,9 @@ Update the bullet point dealing with Composite Storage:
 > sufficient to contain the object or register (See Section 3.1
 > Current Object pg. 50) 1that the location refers to.</ins>
 
-### Section 3.12
+### Section 3.11
 
-Replace the introductory paragraphs in Section 3.12 Composite
+Replace the introductory paragraphs in Section 3.11 Composite
 Locations, with:
 
 > A composite location represents the location of an object or value
@@ -563,15 +563,15 @@ Locations, with:
 > overlay, the overlay itself, and the piece after the extent of the
 > overlaid region.</ins>*
 
-Move the rest of the existing section into subsection 3.12.1 Piece Operations:
+Move the rest of the existing section into subsection 3.11.1 Piece Operations:
 
-> 3.12.1 Piece Operations
+> 3.11.1 Piece Operations
 > The following operation is used to form a new, empty, composite location:
 >
 >  ...
 
-### Add Section 3.12.2
-Add a new Section 3.12.2 after "Composite Piece Description Operations",
+### Add Section 3.11.2
+Add a new Section 3.11.2 after "Composite Piece Description Operations",
 called "Overlay Operations".
 
 > *Conceptually, overlay operators create a new composite location
@@ -588,7 +588,7 @@ called "Overlay Operations".
 >
 > 1. `DW_OP_overlay`
 >
->    location BASE location OVERLAY generic BASE_OFFSET generic OVERLA_WIDTH → location COMPOSITE
+>   ![DW_OP_overlay](../images/issue-260127-1/op-overlay.png)
 >
 >   `DW_OP_overlay` pushes a new composite location whose storage is
 >   the result of replacing a selection of bytes in the storage of
@@ -597,16 +597,16 @@ called "Overlay Operations".
 >
 >   The selection of bytes obtained from the storage of `overlay
 >   location` is referred to as the `overlay`. The `overlay` begins at
->   `overlay location` and has a size of `overlay width`. The `overlay
->   width` cannot extend beyond the bounds of the storage of `overlay
->   location` or else the expression is invalid.
+>   `overlay location` and has a size of `width`. The `width` cannot
+>   extend beyond the bounds of the storage of `overlay location` or
+>   else the expression is invalid.
 >
 >   The selection of bytes replaced in the storage of `base location`
 >   is referred to as the `overlay base`. It begins at `base location`
->   offset by `base offset` and has a size of `overlay width`.
+>   offset by `offset` and has a size of `width`.
 >
->   *If the `overlay width` is zero and offset is within the bounds of
->   the base location's storage, then as an optimization consumer may
+>   *If the `width` is zero and offset is within the bounds of the
+>   base location's storage, then as an optimization consumer may
 >   leave the `base location` on the top of the stack rather than
 >   creating composite storage.*
 >
@@ -624,22 +624,22 @@ called "Overlay Operations".
 >
 > 2. `DW_OP_bit_overlay`
 >
->    location BASE location OVERLAY generic BASE_BITOFFSET generic OVERLA_BITWIDTH → location COMPOSITE
+>   ![DW_OP_overlay](../images/issue-260127-1/op-overlay.png)
 >
 >   `DW_OP_bit_overlay` pushes a new composite location whose storage
 >   is the result of replacing a selection of bits in the storage of
 >   `base location` with the specified bits from the storage of `overlay
 >   location`.
 >
->   The selection of bits obtained from the storage of `overlay location`
->   is referred to as the `overlay`. The `overlay` begins at `overlay
->   location` and has a size in bits of `overlay width`. The `overlay
->   width` cannot extend beyond the end of the overlay's storage or
->   else the expression is invalid.
+>   The selection of bits obtained from the storage of `overlay
+>   location` is referred to as the `overlay`. The `overlay` begins at
+>   `overlay location` and has a size in bits of `width`. The `width`
+>   cannot extend beyond the bounds of the storage of `overlay
+>   location` or else the expression is invalid.
 >
->   The selection of bits replaced in the storage of `base location` is
->   referred to as the `overlay base`. It begins at `base location`
->   offset by `base offset` and has a size of `overlay width` in bits.
+>   The selection of bits replaced in the storage of `base location`
+>   is referred to as the `overlay base`. It begins at `base location`
+>   offset by `offset` and has a size of ` width` in bits.
 >
 >   *If the `overlay width` is zero and `offset` is within the bounds
 >   of the base location's storage, then the consumer may leave the
@@ -946,3 +946,19 @@ Replace figure "D.8? SIMD Lane Example: DWARF Encoding" with:
         range [.l2, .l4)
             DW_OP_reg3
         end-of-list
+
+---
+2026-12-02: Updated diagrams to match editorial standard
+Updated names of stack parameters to match editorial standards
+Updated target section to match current draft
+Minor reworking of DW_OP_bit_overlay to match DW_OP_overlay
+
+2026-08-26: [Revised][diff1] after 8/17/26 meeting.
+Rewrote intro to Section 3.12 and revised descriptions of the
+overlay operations.
+
+2026-10-25: [Revised][diff2] after 8/31/26 meeting.
+Reverted the "parts" change, back to "pieces".
+Clarified the introductory paragraph describing the overlay operators.
+Fixed the forward reference to base storage in the introductory paragraph.
+Added a new section to describe what happens when pieces and overlay operators are mixed.
