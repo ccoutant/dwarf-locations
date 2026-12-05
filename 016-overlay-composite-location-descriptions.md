@@ -1,5 +1,6 @@
 # DWARF Operation to Create Runtime Overlay Composite Location Description
 
+
 ## Introduction
 
 Composite storage and pieces are powerful DWARF abstractions that
@@ -570,8 +571,7 @@ Move the rest of the existing section into subsection 3.11.1 Piece Operations:
 >
 >  ...
 
-
-### Section 3.11.2 [NEW]
+### Add Section 3.11.2 [NEW]
 
 Add a new Section 3.11.2 after "Composite Piece Description Operations",
 called "Overlay Operations".
@@ -765,7 +765,7 @@ After the example below:
 >     DW_OP_plus
 >     DW_OP_stack_value
 >     DW_OP_piece (4)
-
+>
 > The object value is found in an anonymous (virtual) location whose
 > value consists of two pieces, given in memory address order: the 4
 > byte value 1 followed by the four byte value computed from the sum
