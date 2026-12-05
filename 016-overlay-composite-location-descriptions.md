@@ -597,29 +597,27 @@ called "Overlay Operations".
 >     `base location` with the specified bytes from the storage of
 >     `overlay location`.
 >
->     The selection of bytes obtained from the storage of `overlay
->     location` is referred to as the `overlay`. The `overlay` begins at
->     `overlay location` and has a size of `width`. The `width` cannot
->     extend beyond the bounds of the storage of `overlay location` or
+>     The selection of bytes obtained from the storage of `OVERLAYLOC`
+>     is referred to as the "overlay". The overlay begins at
+>     `OVERLAYLOC` and has a size of `WIDTH`. The width cannot
+>     extend beyond the bounds of the storage of `OVERLAYLOC` or
 >     else the expression is invalid.
 >
->     The selection of bytes replaced in the storage of `base location`
->     is referred to as the `overlay base`. It begins at `base location`
->     offset by `offset` and has a size of `width`.
+>     The selection of bytes replaced in the storage of `BASELOC`
+>     is referred to as the "overlay base". It begins at `BASELOC`
+>     offset by `OFFSET` and has a size of `WIDTH`.
 >
->     *If the `width` is zero and offset is within the bounds of the
+>     *If `WIDTH` is zero and `OFFSET` is within the bounds of the
 >     base location's storage, then as an optimization consumer may
->     leave the `base location` on the top of the stack rather than
+>     leave `BASELOC` on the top of the stack rather than
 >     creating composite storage.*
 >
->
->     If the `overlay base` extends beyond the bounds of the storage of
->     `base location`, the storage of the resulting location is first
+>     If the overlay base extends beyond the bounds of the storage of
+>     `BASELOC`, the storage of the resulting location is first
 >     extended by adding undefined storage sufficient to cover the
->     `overlay base`.
+>     overlay base.
 >
->     The offset of the resulting location is the offset of `base
->     location`.
+>     The offset of the resulting location is the offset of `BASELOC`.
 >
 >     The action is the same for `DW_OP_bit_overlay`, except that the
 >     overlay size and overlay offset are specified in bits rather than
@@ -631,31 +629,29 @@ called "Overlay Operations".
 >
 >     `DW_OP_bit_overlay` pushes a new composite location whose storage
 >     is the result of replacing a selection of bits in the storage of
->     `base location` with the specified bits from the storage of `overlay
->     location`.
+>     `BASELOC` with the specified bits from the storage of `OVERLAYLOC`.
 >
->     The selection of bits obtained from the storage of `overlay
->     location` is referred to as the `overlay`. The `overlay` begins at
->     `overlay location` and has a size in bits of `width`. The `width`
->     cannot extend beyond the bounds of the storage of `overlay
->     location` or else the expression is invalid.
+>     The selection of bits obtained from the storage of `OVERLAYLOC`
+>     is referred to as the "overlay". The overlay begins at
+>     `OVERLAYLOC` and has a size in bits of `WIDTH`. The width
+>     cannot extend beyond the bounds of the storage of `OVERLAYLOC`
+>     or else the expression is invalid.
 >
->     The selection of bits replaced in the storage of `base location`
->     is referred to as the `overlay base`. It begins at `base location`
->     offset by `offset` and has a size of ` width` in bits.
+>     The selection of bits replaced in the storage of `BASELOC`
+>     is referred to as the "overlay base". It begins at `BASELOC`
+>     offset by `OFFSET` and has a size of `WIDTH` in bits.
 >
->     *If the `overlay width` is zero and `offset` is within the bounds
->     of the base location's storage, then the consumer may leave the
->     `base location` on the top of the stack rather than creating
+>     *If `WIDTH` is zero and `OFFSET` is within the bounds
+>     of the base location's storage, then the consumer may leave
+>     `BASELOC` on the top of the stack rather than creating
 >     composite storage.*
 >
->     If the `overlay base` extends beyond the bounds of the storage of
->     `base location`, the storage of the resulting location is first
+>     If the overlay base extends beyond the bounds of the storage of
+>     `BASELOC`, the storage of the resulting location is first
 >     extended by adding undefined storage sufficient to cover the
->     `overlay base`.
+>     overlay base.
 >
->     The offset of the resulting location is the offset of `base
->     location`.
+>     The offset of the resulting location is the offset of `BASELOC`.
 
 ### Section 8.7.1 "DWARF Expressions"
 
