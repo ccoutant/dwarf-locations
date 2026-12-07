@@ -494,23 +494,6 @@ A schematic of what this may look like is:
 
 ## Proposal
 
-### Section 2.5
-
-Update the bullet point dealing with Composite Storage:
-
-> Composite storage. A hybrid form of storage where different pieces
-> of a program object map to different locations, as when a field of a
-> structure or a slice of an array is promoted to a register while the
-> rest remains in memory.  Composite storage consists of a (possibly
-> empty) series of contiguous pieces <del>and its size is the sum of
-> the sizes of the pieces. The maximum size of a block of composite
-> storage is the size of the largest address space or
-> register.</del><ins>which are mappings to other kinds of
-> storage. These mappings can point to any kind of storage including
-> other composite storage. The size of the composite storage is
-> sufficient to contain the object or register (See Section 3.1
-> Current Object pg. 50) 1that the location refers to.</ins>
-
 ### Section 3.11
 
 Replace the introductory paragraphs in Section 3.11 Composite
@@ -594,8 +577,8 @@ called "Overlay Operations".
 >
 >     `DW_OP_overlay` pushes a new composite location whose storage is
 >     the result of replacing a selection of bytes in the storage of
->     `base location` with the specified bytes from the storage of
->     `overlay location`.
+>     `BASELOC` with the specified bytes from the storage of
+>     `OVERLAYLOC`.
 >
 >     The selection of bytes obtained from the storage of `OVERLAYLOC`
 >     is referred to as the "overlay". The overlay begins at
@@ -947,10 +930,6 @@ Replace figure "D.8? SIMD Lane Example: DWARF Encoding" with:
 >         end-of-list
 
 ---
-2026-12-02: Updated diagrams to match editorial standard
-Updated names of stack parameters to match editorial standards
-Updated target section to match current draft
-Minor reworking of DW_OP_bit_overlay to match DW_OP_overlay
 
 2026-08-26: [Revised][diff1] after 8/17/26 meeting.
 Rewrote intro to Section 3.12 and revised descriptions of the
@@ -961,3 +940,14 @@ Reverted the "parts" change, back to "pieces".
 Clarified the introductory paragraph describing the overlay operators.
 Fixed the forward reference to base storage in the introductory paragraph.
 Added a new section to describe what happens when pieces and overlay operators are mixed.
+
+2026-12-03: [Revised][diff3].
+Updated stack diagrams and description for overlay operations to match spec.
+Updated diagrams to match editorial standard
+Updated names of stack parameters to match editorial standards
+Updated target section to match current draft
+Minor reworking of DW_OP_bit_overlay to match DW_OP_overlay
+
+2026-12-07: after 12/7/2026 meeting.
+Delete update to Section 2.5. Tiny editorial update to
+overlay operator which we missed in the last update.
