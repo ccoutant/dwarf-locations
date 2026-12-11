@@ -62,7 +62,7 @@ define how it relates to address spaces. For example,
 contexts implicitly push an address on the stack before evaluating an
 expression. For example, the `DW_AT_use_location` attribute of the
 `DW_TAG_ptr_to_member_type`. The expression belongs to a source
-language type which may apply to objects allocated in different kinds
+language type that may apply to objects allocated in different kinds
 of storage. Therefore, it is important that an expression that uses
 the location can do so without regard to what kind of storage it
 specifies. As it applies to memory location this means that a simple
@@ -98,17 +98,19 @@ an address in a completely separate address space.
 
 ### Address spaces are not just swizzled pointers
 
-While some hardware's memory controllers may implement different
-address spaces by swizzling pointers, it cannot be assumed that this
-is a universal hardware design. Different GPU designs could have a
-completely separate connection to a particular pool of memory and have
-a completely different numbering system to reference it. On the other
-hand there is nothing in this design which precludes hardware from
-using swizzled pointers to implement address spaces.
+While some target's memory controllers may implement different address
+spaces by what is sometimes called "swizzling pointers" (e.g., using
+otherwise unused bits of the address to encode the address spaces), it
+cannot be assumed that this is a universal hardware design. Different
+GPU designs could have a completely separate connection to a
+particular pool of memory and have a completely different numbering
+system to reference it. On the other hand, there is nothing in this
+design that precludes hardware from using swizzled pointers to
+implement address spaces.
 
 If address spaces were implemented by a consumer by swizzling
 pointers, then there would likely need to be reserved ranges of
-addresses defined in the ABI which could interfere with other
+addresses defined in the ABI that could interfere with other
 addresses in the system memory. That would require the consumer to
 have special treatment for such values. Furthermore, purely swizzled
 pointers do not capture the semantic differences of address spaces
@@ -134,7 +136,7 @@ the address to be relocated when it is supplied using `DW_OP_constx`.
 `DW_OP_mem` can be a thought of as a more general form of `DW_OP_addr`
 with `DW_OP_addr(X)` being a short hand form of:
 
-    DW_OP_lit0 ; DW_AS_default is by definition 0
+    DW_OP_lit0 ; DW_ASPACE_default is by definition 0
     DW_OP_const<N>u X
     DW_OP_mem
 
@@ -144,9 +146,45 @@ and so it was determined that it was best to make this a stack
 parameter as well.
 
 Implicit conversion back to a value is limited only to the default
-address space to maintain compatibility with DWARF 5. This approach
-of extending memory location to support address spaces, allows all
-existing DWARF 5 expressions to have the identical semantics.
+address space to maintain compatibility with DWARF 5. A very common
+idiom in previous versions of DWARF would be:
+
+    DW_OP_addr 0xf00
+    DW_OP_lit1
+    DW_OP_plus
+
+In previous versions DWARF, `DW_OP_addr` pushed a generic-type stack
+value. In DWARF 6, `DW_OP_addr` pushes a location. `DW_OP_plus` pops
+two VALUEs from the stack.  If we didn't have the backward
+compatability rule, this common DWARF expression would be invalid in
+DWARF 6.
+
+A similar problem arises with `DW_OP_push_object_address`:
+
+    DW_OP_push_object_address  # pushes generic-type value in DWARF 5
+    DW_OP_lit1
+    DW_OP_plus
+
+In DWARF 6:
+
+    DW_OP_push_object_location # pushes location in DWARF 6
+    DW_OP_lit1
+    DW_OP_plus
+
+Still works, provided the object location is global memory, which was
+the only case possible in DWARF 5. This approach of extending memory
+location to support address spaces, allows all existing DWARF 5
+expressions to have the identical semantics. However the correct DWARF
+6 expression that does not rely on implicit conversion would be:
+
+    DW_OP_push_object_location
+    DW_OP_lit1
+    DW_OP_offset
+
+Unlike `DW_OP_plus` which pops two VALUEs, `DW_OP_offset` pops a
+LOCATION and a VALUE. Therefore the expression still works even if the
+object location is another address space rather than in global memory
+or even if the object's location is not in memory at all.
 
 Having the address space included as part of the memory location as
 opposed to being separate value, fixes one of the problems with
@@ -170,7 +208,7 @@ Having address spaces within the location also makes it available to
 consumers and therefore developers. This can also be an aid to
 programmers who are seeking to optimize their code.
 
-Since memory locations are an abstraction of storage. The same set of
+Since memory locations are an abstraction of storage, the same set of
 operations can operate on memory locations independent of their
 underlying storage. Therefore, operations like `DW_OP_deref*` can be
 used on any memory locations even those referring to different address
@@ -178,7 +216,7 @@ spaces. Consequently, the `DW_OP_xderef*` operations are unnecessary,
 except as a more compact way to encode a non-default address space
 address followed by dereferencing it. Therefore we propose renaming
 those operators to `DW_OP_aspace_deref*` to be consistent with the
-other operators which refer to address spaces and making the old
+other operators that refer to address spaces and making the old
 `DW_OP_xderef` names aliases.
 
 ### Scope of proposal
@@ -197,57 +235,246 @@ Table 2.2: Attribute names
 
 | Attribute | Usage |
 | :---- | :---- |
-| `DW_AT_address_space` | Architecture specific address space (see 2.12 "Address Spaces") |
+| `DW_AT_address_space` | Architecture specific address space |
 
-In Section 2.11 "Address Classes and Address Spaces", remove the last
-paragraph and replace it with the following paragraphs:
+In Section 2.5 "Values and Locations" when describing memory locations:
 
+> Memory. Corresponds to the target architecture memory address
+> spaces. <ins>Each target architecture defines how to map an address
+> value to a DWARF memory storage offset.</ins> There is always a
+> default address space, and the target architecture may define
+> additional address spaces. Each memory storage block is the size of
+> the corresponding address space.  An address is the offset of an
+> addressable unit (byte or word) in a memory address space.
+>
+> <span style="background: yellow;">[Move from below]</span>
+> *The offset can be thought of as a byte or word
+> address combined with a bit offset within the byte or word.*
+>
+> <span style="background: yellow;">[Change to non-normative]</span>
+> *On some systems, an address may be signed, and
+> a negative address is converted to a positive byte or word offset
+> formed by biasing it by the size of the address space (for example,
+> in a 232 byte address space, using two’s complement arithmetic, the
+> address -0x8000 is equivalent to a byte offset of 0xffff8000).*
+>
+> <ins> *In general architectures that use tag bits will mask out the
+> tags bits to make a storage unit address.*</ins>
+
+In Section 2.11 "Address Classes and Address Spaces",
+add an additional point to the list of "Examples of alternate address
+classes":
+
+> *Some systems support different classes of addresses. The address
+> class may affect the representation of a pointer and how it is
+> dereferenced. Normally, a pointer is represented as an address in
+> the default memory address space, where the memory can be
+> accessed by standard load and store instruction. On some systems
+> with segmented memory models or global virtual address spaces, an
+> alternative pointer representation may consist of a separate
+> segment identifier and an offset within that segment.*
+>
+> *Examples of alternate address classes include:*
+>
+> - *x86 “far” pointers, which consist of a 16-bit segment identifier
+> and either a 16- or 32-bit offset within the segment.
+> Dereferencing a far pointer requires moving the segment
+> identifier to a free segment register and using a segment
+> override for the memory access.*
+>
+> - *PA-RISC “long” pointers, which consist of a 32-bit segment
+> (termed “space” in PA-RISC documentation) identifier and a 32-bit
+> offset. Dereferencing a long pointer requires moving the space
+> identifier to a free space register and using the explicit space
+> register number on the load or store instruction.*
+>
+> - <ins>*Tagged Pointers, where unused bits are repurposed to store other
+> information.*</ins>
+
+Revise the rest of 2.11 as follows:
+
+> *Some systems may also support more than one memory address
+> space. There is always a default address space, and the default size
+> of a pointer corresponds to the size of the default address
+> space. <del>The size of any other address space is not necessarily the
+> same as the size of the default address space.</del>*
+
+> <ins>*Address spaces are used when the value of the address is not
+> sufficient to unambiguously identify the storage being
+> referenced. They are often used when the memory has some contextual
+> locality. For example, every compute unit within a GPU may have its
+> own local storage. A consumer may need to refer the current thread
+> or lane to identify which instance of the address space to refer
+> to.*</ins>
+>
+> <ins>*The size of any alternative address space is not necessarily the
+> same as the size of the default address space. Consequently, the
+> size of a pointer into an alternative address space is not
+> necessarily the same size as a pointer into the target's default
+> address space.*</ins>
+>
+> <span style="background: yellow;">[Move from below]</span>
+> *<ins>The storage referred to by different</ins> address spaces are
+> not guaranteed to be independent of one another. For example,
+> one address space might provide an alternate addressing scheme
+> for the same <del>memory</del> <ins>storage</ins> as another address space.*
+>
+> *Examples of alternate address spaces include:*
+>
+> - *”Harvard” architectures with separate code and data spaces.*
+>
+> - *Embedded systems with a separate address space for flash memory.*
+>
+> - *Heterogeneous systems with local memory spaces for each GPU,
+> or where large register files are mapped to their own address
+> space.*
+>
 > Any debugging information entry representing a pointer or
+> reference type may have a `DW_AT_address_class` attribute, whose
+> value is an integer constant. The set of permissible values is
+> specific to each target architecture. The value <del>`DW_ADDR_none`</del>
+> <ins>`DW_ACLASS_default`</ins>, however, is common to all encodings, and means
+> that no address class has been specified.
+>
+> <ins>Any debugging information entry representing a pointer or
 > reference type may also have a `DW_AT_address_space` attribute,
-> whose value is a non-negative integer constant which identifies
+> whose value is a non-negative integer constant that identifies
 > the address space to which the pointer refers. The value
 > `DW_ASPACE_default` identifies the default address space; other
-> values and their uses are assigned by the ABI committee for the
-> target.
-> 
-> Address space identifiers are also used by the DWARF
-> operations `DW_OP_mem` (see Section 3.7), `DW_OP_aspace_bregx` (see
-> Section 3.7), and `DW_OP_aspace_deref*` (see Section 3.13).
-
-In Section 3.1 DWARF Expression Evaluation Context in point 5 Current
-thread change the second paragraph to:
-
->    The current thread identifies a current thread of execution. By
->    extension, the current thread is also used by consumers to
->    identify which processor within a multi-processor target, a
->    thread is executing on. The processor that a thread is executing
->    on determines which instance of a register to refer to, and when
->    a target has address spaces which are local a particular
->    processor, it defines which instance of that address space it
->    should refer to.
+> values and their uses are defined by the ABI.</ins>
 >
->    When debugging a multi-threaded program, the current thread may
->    be selected by a user command that focuses on a specific thread,
->    or it may be selected automatically when the running thread stops
->    at a breakpoint.
+> <span style="background: yellow;">[Move to above]</span>
+> <del>Address spaces are not guaranteed to be independent of one
+> another; for example, one address space might provide an
+> alternate addressing scheme for the same memory as another
+> address space.</del>
+>
+> <ins>On multi-processor targets that support address spaces that are
+> local to a processor or a thread, a current thread may be required
+> to identify the instance of the address space that a memory
+> operation refers to. Likewise on vectorized processors with address
+> spaces that are local to a lane, a current lane may be required to
+> identify the instance of the address space that a memory operation
+> refers to.</ins>
+>
+> Address space identifiers are <ins>also</ins> used by the
+> <del>DW_OP_xderef* operations</del>
+> <ins>DWARF operations `DW_OP_mem` (see Section 3.7), `DW_OP_aspace_bregx` (see
+> Section 3.7), and `DW_OP_aspace_deref*`</ins> (see Section 3.13).
 
-Then after the last paragraph add:
+In Section 3.1 DWARF Expression Evaluation Context,
+change point 5 "Current thread" as follows:
 
->    On a multi-processor target a current thread is required to
+> 5\. Current thread
+>
+>    *Many programming environments support the concept of independent
+>    threads of execution, where the process and its address space are
+>    shared among the threads, but each thread has its own stack,
+>    program counter, and possibly its own block of memory for
+>    thread-local storage (TLS). These threads may be implemented in
+>    user-space or with kernel threads, or by a combination of the
+>    two.*
+>
+>    <del>The current thread identifies a current thread of execution.</del>
+>
+>    <span style="background: yellow;">[Move this sentence down]</span>
+>    <del>When debugging a multi-threaded program, the current thread
+>    may be selected by a user command that focuses on a specific
+>    thread, or it may be selected automatically when the running
+>    thread stops at a breakpoint.</del>
+>
+>    <span style="background: yellow;">[Change to normative]</span>
+>    If there is no current process (or an image of a process, as
+>    from a core file), there is no current thread.
+>
+>    <ins>On a multi-processor target a current thread is required to
 >    identify which instance of a register any register operation is
->    referring to.
+>    referring to.</ins>
 >
->    On multi-processor targets which support address spaces which are
->    local to a processor, a current thread is required to identify
+>    <ins>On multi-processor targets that support address spaces that are
+>    local to a processor or a thread, a current thread may be
+>    required to identify the instance of the address space that a
+>    memory operation refers to.</ins>
+>
+>    A current thread is required for the `DW_OP_form_tls_location`
+>    operation (see Section 3.2 on page 49) which provides access to
+>    thread-local storage.
+>
+>    <span style="background: yellow;">[Move from above and change to non-normative]</span>
+>    *When debugging a multi-threaded program, the current thread
+>    may be selected by a user command that focuses on a specific
+>    thread, or it may be selected automatically when the running
+>    thread stops at a breakpoint. <ins>The current thread is then used by
+>    the consumers to identify which processor within a
+>    multi-processor target that a thread is executing on. The
+>    processor then determines which instance of a register to refer
+>    to and when a target has address spaces that are local to a
+>    particular processor, it defines which instance of that address
+>    space it should refer to.</ins>*
+
+In point 7, "Current lane", after the third paragraph:
+
+>    The current lane is a SIMD/SIMT lane identifier. This applies to
+>    source languages with scalar code that is vectorized by the
+>    compiler using a SIMD/SIMT execution model. These implementations
+>    map vectorized operations to SIMD/SIMT lanes of execution (see
+>    Section 4.3.5.4 on page 102).
+
+Add the following paragraph:
+
+>    <ins>On SIMD/SIMT targets that support address spaces that are local
+>    to a particular lane, a current lane may be required to identify
 >    the instance of the address space that a memory operation refers
->    to.
+>    to.</ins>
 
-In Section 3.7 "Memory Locations", add the following at the end of the
-first paragraph:
+Change the following paragraph to non-normative:
 
->    If not specified, the storage associated with a memory location
->    defaults to `DW_ASPACE_default`, the name for the default
->    address space.
+>    *When debugging a SIMD/SIMT program, the current lane is
+>    typically selected by a user command that focuses on a specific
+>    lane.*
+
+After the paragraph, "If the current program is not using a
+SIMD/SIMT execution model, the current lane is 0,"
+add the following paragraph:
+
+>    <ins>If there is no current process (or an image of a process, as
+>    from a core file), there is no current lane.</ins>
+
+In Section 3.6 "Context Query Operations"
+
+In the non-normative section of the description of
+`DW_OP_push_object_location` change "address" to "location" in the
+sentence:
+
+> *This object may correspond to an independent variable described by
+> its own debugging information entry or it may be a component of an
+> array, structure, or class whose <del>address</del>
+> <ins>location</ins> has been dynamically determined by an earlier
+> step during user expression evaluation.*
+
+In the non-normative section of the description of
+`DW_OP_form_tls_location` change "address" to "location" as follows:
+
+> *Some implementations of C, C++, Fortran, and other languages,
+> support a thread-local storage class. Variables with this storage
+> class have distinct values and <del>addresses</del>
+> <ins>locations</ins> in distinct threads, much
+> as automatic variables have distinct values and <del>addresses</del>
+> <ins>locations</ins> in each function invocation. Typically, there is
+> a single block of storage containing all thread-local variables
+> declared in the main executable, and a separate block for the
+> variables declared in each shared library. Each thread-local
+> variable can then be accessed in its block using an identifier. This
+> identifier is typically an offset into the block and pushed onto the
+> DWARF stack by one of the `DW_OP_const<n><x>` operations prior to
+> the `DW_OP_form_tls_location` operation. Computing the
+> <del>address</del> <ins>location</ins> of the appropriate block can
+> be complex (in some cases, the compiler emits a function call to do
+> it), and difficult to describe using ordinary DWARF location
+> expressions. Instead of forcing complex thread-local storage
+> calculations into the DWARF expressions, the DW_OP_form_tls_location
+> allows the consumer to perform the computation based on the run-time
+> environment.*
 
 After the definition of `DW_OP_addrx` add:
 
@@ -255,18 +482,15 @@ After the definition of `DW_OP_addrx` add:
 >
 >       ![DW_OP_mem](../images/issue-260127-1/op-mem2.png)
 >
->        `DW_OP_mem` pops top two stack entries, an address A and an
->    address space identifier AS. The address A must be an integral
->    value which represents a valid offset into the address space
->    AS. The address space AS must be an integral type value that
->    represents a target architecture specific address space
->    identifier.
+>        `DW_OP_mem` pops top two stack entries, an address ADDR and an
+>    address space identifier ASPACE. The address ADDR must be an
+>    integral value that represents a valid offset into the address
+>    space ASPACE. The address space ASPACE must be an integral
+>    value that represents a target architecture specific address
+>    space identifier.
 >
 >        *`DW_OP_addr(X)` is a more compact form of `DW_OP_lit0;
 >    DW_OP_constNu(X); DW_OP_mem`.*
->
->        The address identifier value AS must be one of the values defined
->    by the architecture's ABI.
 
 After the definition of `DW_OP_bregx` add:
 
@@ -274,94 +498,119 @@ After the definition of `DW_OP_bregx` add:
 >
 >       ![DW_OP_aspace_bregx](../images/issue-260127-1/op-aspace-bregx.png)
 >
->        `DW_OP_aspace_bregx` has two immediate operands. The first is a ULEB
->    integer that represents a register number R. The second is a
->    SLEB integer that represents a byte displacement B. It
->    pops one stack entry that is required to be an integral type
->    value that represents a target architecture specific address
->    space identifier AS.
+>        `DW_OP_aspace_bregx` has two immediate operands. The first is
+>    a ULEB integer that represents a register number R. The second is
+>    a SLEB integer that represents a byte displacement B. It pops one
+>    stack entry that is required to be an integral value that
+>    represents a target architecture specific address space
+>    identifier ASPACE.
 >
->        The action is the same as for `DW_OP_bregx`, except that AS is
->    used as the address space identifier.
->
->        The address identifier value AS must be one of the values defined
->    by the architecture's ABI.
->
->        *Target architectures are encouraged to define `DW_ASPACE_*`
->    constants for their address spaces.*
+>        The action is the same as for `DW_OP_bregx`, except that
+>    ASPACE is used as the address space identifier.
 
 In section 3.13, rename `DW_OP_xderef*` to `DW_OP_aspace_deref*` and
 note that `DW_OP_xderef*` is still available as an alias.
 
-Change the description of `DW_OP_aspace_deref` to
+Replace the description of `DW_OP_aspace_deref`:
 
->    `DW_OP_aspace_deref` pops top two stack entries, an address A and
->    an address space identifier AS. The address A must be an integral
->    value which represents the offset into the address space AS. The
->    address space AS must be an integral type value that represents a
->    target architecture specific address space identifier. A data
->    item whose size is the size of the generic type is retrieved from
->    the memory location L whose address space AS and whose address is
->    A.
+> <del>The `DW_OP_xderef` operation provides an extended dereference mechanism.
+> The entry at the top of the stack is treated as an address. The second stack
+> entry is treated as an “address space identifier” for those architectures that
+> support multiple address spaces. Both of these entries must have integral
+> types. The top two stack entries are popped, and a data item is retrieved
+> through an implementation-defined address calculation and pushed as the
+> new stack top together with the generic type. The size of the data retrieved
+> from the dereferenced address is the size of the generic type.</del>
 
-Change the description of `DW_OP_aspace_deref_size` to:
+>    <ins>`DW_OP_aspace_deref` pops top two stack entries, an address ADDR and
+>    an address space identifier ASPACE. The address ADDR must be an
+>    integral value that represents the offset into the address space
+>    ASPACE. The address space ASPACE must be an integral type value
+>    that represents a target architecture specific address space
+>    identifier. A data item whose size is the size of the generic
+>    type is retrieved from the memory location L whose address space
+>    is ASPACE and whose address is ADDR. The retrieved data is pushed
+>    onto the stack as a value of generic type.</ins>
 
->    `DW_OP_aspace_deref_size` takes a single 1-byte unsigned integral
+Replace the description of `DW_OP_aspace_deref_size`:
+
+> <del>The `DW_OP_xderef_size` operation behaves like the `DW_OP_xderef`
+> operation. The entry at the top of the stack is treated as an address. The
+> second stack entry is treated as an “address space identifier” for those
+> architectures that support multiple address spaces. Both of these entries must
+> have integral types. The top two stack entries are popped, and a data item is
+> retrieved through an implementation-defined address calculation and
+> pushed as the new stack top. In the `DW_OP_xderef_size` operation, however,
+> the size in bytes of the data retrieved from the dereferenced address is
+> specified by the single operand. This operand is a 1-byte unsigned integral
+> constant whose value may not be larger than the size of an address on the
+> target machine. The data retrieved is zero extended to the size of an address
+> on the target machine before being pushed onto the expression stack together
+> with the generic type.</del>
+
+>    <ins>`DW_OP_aspace_deref_size` takes a single 1-byte unsigned integral
 >    operand that specifies the size S, in bytes, of the value to be
->    retrieved. It pops the top two stack entries, an address A and an
->    address space identifier AS. The address A must be an integral
->    value which represents the offset into the address space AS. The
->    address space AS must be an integral type value that represents a
->    target architecture specific address space
+>    retrieved. It pops the top two stack entries, an address ADDR and an
+>    address space identifier ASPACE. The address ADDR must be an
+>    integral value that represents the offset into the address space
+>    ASPACE. The address space ASPACE must be an integral type value
+>    that represents a target architecture specific address space
 >    identifier. `DW_OP_aspace_deref_size` behaves like
 >    `DW_OP_aspace_deref` except a data item whose size is S rather
 >    than the size of a generic type is retrieved from the memory
->    location L whose address space AS and whose address is A.
+>    location L whose address space is ASPACE and whose address is
+>    ADDR. The data retrieved is zero extended to the size of an generic
+>    type, and pushed onto the stack as a value of the generic type.</ins>
 
-Change the description of `DW_OP_aspace_deref_size` to:
+Replace the description of `DW_OP_aspace_deref_type`:
 
->    `DW_OP_aspace_deref_type` takes two operands. The first operand
->    is a 1-byte unsigned integer that specifies the byte size S of
->    the type given by the second operand. The second operand is an
->    ULEB integer that represents the offset of a debugging
->    information entry in the current compilation unit, which must be
->    a DW_TAG_base_type entry that provides the type T of the value to
->    be retrieved. The size S must be the same as the byte size of the
->    base type represented by the type T. It pops the top two stack
->    entries, an address A and an address space identifier AS. The
->    address A must be an integral value which represents the offset
->    into the address space AS. The address space AS must be an
->    integral type value that represents a target architecture
->    specific address space identifier. `DW_OP_aspace_deref_type`
->    behaves like `DW_OP_aspace_deref` except a data item whose size
->    is S rather than the size of a generic type is retrieved from the
->    memory location L whose address space AS and whose address is A
->    and pushed onto the stack as a value of type T.
+> <del>The `DW_OP_xderef_type` operation behaves like the `DW_OP_xderef_size`
+> operation: it pops the top two stack entries, treats them as an address and an
+> “address space identifier” for those architectures that support multiple
+> address spaces, and pushes the value retrieved. In the `DW_OP_xderef_type`
+> operation, the size in bytes of the data retrieved from the dereferenced
+> address is specified by the first operand. This operand is a 1-byte unsigned
+> integral constant whose value is the same as the size of the base type
+> referenced by the second operand. The second operand is an ULEB integer
+> that represents the offset of a debugging information entry in the current
+> compilation unit, which must be a `DW_TAG_base_type` entry that provides
+> the type of the data pushed.</del>
+
+>    <ins>`DW_OP_aspace_deref_type` takes two operands. The first operand
+>    is a 1-byte unsigned integral operand that specifies the byte
+>    size S of the type given by the second operand. The second
+>    operand is an ULEB integer that represents the offset of a
+>    debugging information entry in the current compilation unit,
+>    which must be a `DW_TAG_base_type` entry that provides the type T
+>    of the value to be retrieved. The size S must be the same as the
+>    byte size of the base type represented by the type T. It pops the
+>    top two stack entries, an address ADDR and an address space
+>    identifier ASPACE. The address ADDR must be an integral value that
+>    represents the offset into the address space ASPACE. The address
+>    space ASPACE must be an integral type value that represents a
+>    target architecture specific address space
+>    identifier. `DW_OP_aspace_deref_type` behaves like
+>    `DW_OP_aspace_deref` except a data item whose size is S rather
+>    than the size of a generic type is retrieved from the memory
+>    location L whose address space is ASPACE and whose address is ADDR
+>    and pushed onto the stack as a value of type T.</ins>
 
 In Section 6.3 "Type Modifier Entries", after the paragraph starting
 "A modified type entry describing a pointer or reference type...", add
 the following paragraph:
 
->    A modified type entry describing a pointer or reference type
+>    <ins>A modified type entry describing a pointer or reference type
 >    (using `DW_TAG_pointer_type`, `DW_TAG_reference_type` or
 >    `DW_TAG_rvalue_reference_type`) may have a `DW_AT_address_space`
->    attribute with a constant value AS representing an architecture
->    specific DWARF address space (see 2.12 "Address Spaces"). If
->    omitted, this defaults to `DW_ASPACE_default`. The address space
->    of a memory location which is not in the default address space is
->    set as if the expression `DW_OP_constu` AS; `DW_OP_mem` were
->    evaluated for that instance of the variable.
+>    attribute with a constant value ASPACE representing an
+>    architecture specific DWARF address space (see 2.11 "Address
+>    Classes and Adress Spaces"). If omitted, this defaults to
+>    `DW_ASPACE_default`.</ins>
 
-In Section 7.1.1.1 "Contents of the Name Index", replace the bullet:
+In Section 7.1.1.1 "Contents of the Name Index", add `DW_OP_mem` to
+the `DW_TAG_variable` bullet:
 
->    * `DW_TAG_variable` debugging information entries with a
->      `DW_AT_location` attribute that includes a `DW_OP_addr` or
->      `DW_OP_form_tls_address` operator are included; otherwise, they
->      are excluded.
-
-with:
-
->    * `DW_TAG_variable` debugging information entries with a
+>    *  `DW_TAG_variable` debugging information entries with a
 >       `DW_AT_location` attribute that includes a `DW_OP_addr`<ins>,
 >       `DW_OP_mem`,</ins> or `DW_OP_form_tls_address` operator are
 >       included; otherwise, they are excluded.
@@ -383,13 +632,17 @@ Encodings":
 >    | `DW_OP_mem`                 | TBA | 0 |  |
 >    | `DW_OP_aspace_bregx` | TBA | 2 | ULEB register number, SLEB byte displacement |
 
+In Section 8.13 Address Class Encodings, change `DW_ADDR_none` to
+`DW_ACLASS_default` with a footnote stating that `DW_ADDR_none` will
+continue to be an alias for `DW_ACLASS_default`
+
 After Section 8.13 "Address Class Encodings" add the following
 section:
 
 >    8.x Address Space Encodings
 >
->    The value `DW_ASPACE_default` is 0, which identifies the default
->    address space.
+>    The value that identifies the default address space,
+>    `DW_ASPACE_default`, is 0.
 
 In Section 8.31 "Type Signature Computation", Table 8.32 "Attributes
 used in type signature computation", add the following attribute in
@@ -427,4 +680,35 @@ Rewrote description of `DW_OP_mem`; removed discussion of context and truncation
 Added new descriptions for `DW_OP_aspace_deref*`.
 Shortened new text in Section 6.3 Type Modifier Entries.
 
+2026-07-02: [Revised][diff4] to address discussion in 6/22/26 meeting.
+
+2026-07-15: [Revised][diff5] to address discussion in 7/6/26 meeting
+and subsequent email discussions.
+
+2026-07-20: [Revised][diff6] to address discussion in 7/20/26 meeting.
+Removed extra paragraph about implicit conversion.
+Fixed redline version of Section 3.1, Current thread, where paragraph was repeated.
+Removed duplicate wording about "ASPACE must be one of the values...."
+Change "integral type value" to "integral value" for `DW_OP_aspace_bregx`.
+Removed proposal to change "integer" to "integral operand" for `DW_OP_deref_type`.
+
+2026-07-31: Prepared a provisional [review copy][dwarf] of the DWARF spec,
+showing changes to date from this proposal.
+
+2026-08-02: [Revised][diff7] after 7/20/26 meeting and subsequent email discussion.
+Updated address vs. offset in Section 2.5.
+Added additional non-normative text in Section 3.1, Current thread.
+Changed "address" to "location" in several places in Section 3.6 and 3.7.
+Updated comment about `DW_ASPACE_default` in Section 3.7.
+
+2026-08-03: [Revised][diff8] after 8/3/26 meeting.
+In Section 3.1, Current thread, removed paragraph "The current
+thread identifies a current thread of execution. By
+extension...".
+In Section 3.7 Memory Locations, removed added text ("A memory
+location represents...").
+Reverted to "address ADDR" in `DW_OP_mem`.
+Added redlined text for `DW_OP_aspace_deref` operations.
+
 [260617.1]: https://dwarfstd.org/issues/260617.1.html
+[dwarf]: https://dwarfstd.org/doc/Issue-260211-1-dwarf6-20260731.pdf
