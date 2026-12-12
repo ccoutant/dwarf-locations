@@ -1,10 +1,11 @@
-# Support for temporarily changing the type of a variable
+# Support for temporarily changing the encoding of a variable
 
 ## PROBLEM DESCRIPTION
 
-There are situations where the compiler changes the type of variable
-temporarily due to optimization or relocation. There is currently no
-way for this to be communicated from producers to consumers.
+There are situations where producers implicitly changes the encoding
+of variable temporarily due to optimization or relocation. There is
+currently no way for this to be communicated from producers to
+consumers.
 
 ### Register promotion
 
@@ -19,8 +20,8 @@ the producer is using a specific one. These various load instructions
 have different semantics. The particular load instruction will specify
 the width of data copied into the register and whether sign extension
 happens or zero filling of the upper bits will happen. The producer
-simply needs an unambigious way to communicate the precise semantics of
-particular load instruction that it used and the represntation of the
+simply needs an unambiguous way to communicate the precise semantics of
+particular load instruction that it used and the representation of the
 resulting value when it is stored in the register.
 
 The current situation where the specific semantics of the load
@@ -102,10 +103,10 @@ variable `v` might be mapped as shown in Example 3.
     Example 3(b): Data member placed in a wider register (little-endian)
 
 Since the a member is residing in a larger register than its type,
-arithmatic operations can concievably lead to intermediat values whose
+arithmetic operations can conceivably lead to intermediate values whose
 value is larger than the declared type. How would a consumer present
 that? Neither way of constructing composite storage would allow the
-consumer to present the full intermeidate value without masking
+consumer to present the full intermediate value without masking
 potentially important bits. While this would likely be undefined
 behavior in a language standard, it is not uncommon for there to be
 bugs that unknowingly rely on behavior such as this. If the consumer
@@ -131,7 +132,7 @@ source of the bug.
 #### Packed registers
 
 There is also ambiguity when a the target ISA allows the use of
-different bits within a register as descrete values. A historic but
+different bits within a register as discrete values. A historic but
 widespread example is x86_64 where AH and AL are both addressable
 within Register 0, the accumulator register. A consumer cannot simply
 assume that the full RAX register is being used when a location refers
@@ -242,8 +243,8 @@ compiler knows that object pointed to by generic is an int.
 
 ## Proposed fix
 
-Add a new context operator `DW_OP_refine_type` to Section 3.6 which
-tells the consumer that context object at the location specified
+Add a new context operator `DW_OP_set_effective_encoding`to Section 3.6
+which tells the consumer that context object at the location specified
 should be interpreted as the following type. This operator does not
 affect the type of locations that may be on the stack. It changes the
 type of the Current Object defined in Section 3.1 point 9.
@@ -259,7 +260,7 @@ which has 64 bits and expects it to be sign extended it would use the
 expression:
 
     DW_OP_reg0
-	DW_OP_refine_type <die for int64_t>
+	DW_OP_set_effective_encoding <DIE for int64_t>
 
 This technique also removes the ambiguity what happens to the upper
 bits.
@@ -285,7 +286,7 @@ would be replaced by a new artificial type:
 then the expression for its location while a was promoted to reg0
 would be:
 
-    DW_OP_refine_type <DIE for __s_a_promoted>
+    DW_OP_set_effective_encoding <DIE for __s_a_promoted>
     DW_OP reg0     # location where v.a is mapped
     DW_OP_addr(&v) # base location for the whole struct
 	DW_OP_lit2
@@ -295,34 +296,115 @@ would be:
     DW_OP_overlay  # overlay reg0 on top of memory base location
 
 The consumer would know how to present this without masking
-potenitally improtant bits.
+potentially important bits.
 
 Having the producer explicitly communicate when it expects to expand
-and zero extension and when it does not also helps resolve another
-ambiguity pointed out by 260422.1 in Example 4. The crux of that
-example is that the offset within the register for the fields which
-are promoted may be diffent depending the particular load instruction
-selected by the compiler and how many bytes were copied by that
-instruction. Simple assumptions about zero extension
-of discrete values to the full width of a register are no longer
-sufficient to know where bytes will land within the register.
+and zero extend and when it does not also helps resolve another
+ambiguity pointed out by 260422.1 in Example 4. (In this issue, this is
+Example 3). The crux of that example is that the offset within the
+register for the fields which are promoted may be different depending
+the particular load instruction selected by the producer and how many
+bytes were copied by that instruction. In cases like this with
+aggregates, simple assumptions about how sign and zero extension of
+scalar values to the full width of a register are no longer sufficient
+to know where bytes will land within the register.
+
+                                 <-------a-------> <---b--> <---c-->
+    Value:                        ........ ........ ........ ........
+                                  |||||||| |||||||| |||||||| ||||||||
+              +-------------------------------------+ |||||| ||||||||
+              | <----------------a----------------> | |||||| ||||||||
+    reg0:     | 00000000 00000000 ........ ........ | |||||| ||||||||
+              +-------------------------------------+ |||||| ||||||||
+                                                    |||||||| ||||||||
+                                +-------------------------------------+
+                                | <----(hidden)---> <---b--> <---c--> |
+    Memory:                     | ........ ........ xxxxxxxx xxxxxxxx |
+                                +-------------------------------------+
+                                  low addresses   ->   high addresses
+    Data member placed in a wider register (big-endian)
+
+becomes:
+
+              <---------------------------a-------> <---b--> <---c-->
+    Value:                        ........ ........ ........ ........
+                                  |||||||| |||||||| |||||||| ||||||||
+              +-------------------------------------+ |||||| ||||||||
+              | <----------------a----------------> | |||||| ||||||||
+    reg0:     | 00000000 00000000 ........ ........ | |||||| ||||||||
+              +-------------------------------------+ |||||| ||||||||
+                                                    |||||||| ||||||||
+                                +-------------------------------------+
+                                | <-------a-------> <---b--> <---c--> |
+    Memory:                     | ........ ........ xxxxxxxx xxxxxxxx |
+                                +-------------------------------------+
+                                  low addresses   ->   high addresses
+
+and
+
+              <---c--> <---b-->                      <-------a------->
+    Value:    ........ ........                      ........ ........
+              |||||||| ||||||||                      |||||||| ||||||||
+                                +-------------------------------------+
+                                | <----------------a----------------> |
+    reg0:                       | 00000000 00000000 ........ ........ |
+                                +-------------------------------------+
+                                  |||||||| |||||||| |||||||| ||||||||
+              +-------------------------------------------------------+
+              | <---c--> <---b--> <----------------a----------------> |
+    Memory:   | ........ ........  (not in memory)  xxxxxxxx xxxxxxxx |
+              +-------------------------------------------------------+
+                                  high addresses   <-   low addresses
+    Data member placed in a wider register (little-endian)
+
+
 
 Float promotion - While the producer could use `DW_OP_regval_type`
 pointing to the extended precision float type when the value is in a
 register, if it were spilled to memory without conversion back to a
 64b double then it could end the location expression with
-`DW_OP_refine_type`. Then the location would point to a memory address
-and instead of reading 8 bytes it would read 10 bytes.
+`DW_OP_set_effective_encoding`. Then the location would point to a
+memory address and instead of reading 8 bytes it would read 10 bytes.
 
-The opposite would happen when you had type reduction and pointed at a
-vector register with an offset or memory location where the
-expectation is you would read the size of the refined
-type. `DW_OP_refine_type` would be applied to the location on the
-stack.
+The DWARF for a varible spilled like that would look like:
 
-Pointer size changes associated with address space relocations could
-be pointed to by having the final op in the location being
-`DW_OP_refine_type` referring to a 4 byte pointer to the correct type.
+    DW_OP_fbreg -24
+	DW_OP_set_effective_encoding <DIE for 80b extended precsion FP type>
+
+Changing the effective type also allows you to deal with cases where
+within one range of PCs a pointer to a variable which is in system
+memory where there are 8 byte pointers but within another PC the
+variable is promoted to a different address space with 4 byte
+pointers.
+
+     $1: DW_TAG_base_type
+             DW_AT_name	("int")
+             DW_AT_encoding	(DW_ATE_signed)
+             DW_AT_byte_size	(0x04)
+			 DW_AT_base_type
+
+     $2: DW_TAG_pointer_type
+             DW_AT_type
+             DW_AT_byte_size	(0x08)
+
+     $3: DW_TAG_pointer_type
+             DW_AT_type
+             DW_AT_byte_size	(0x04)
+
+     DW_TAG_variable
+              DW_AT_name        ("ptr")
+              DW_AT_type        $2
+              DW_AT_location    $LL1
+
+Then the location of pointer could be expressed as:
+
+     $PC1,$PC2:
+	     DW_OP_fbreg -24
+	 $PC3,$PC4:
+	     DW_OP_uconst 100 # just some address
+		 DW_OP_lit1       # an address space that only has 32b pointers
+	     DW_OP_mem
+		 DW_OP_set_effective_encoding <$3>
 
 The other uses would just assist consumers in cases where they would
 not be able to satisfy the user's request or would require a manual
@@ -330,15 +412,68 @@ cast to accomplish the user's request.
 
 An advantage of this approach is that it factors well. Any portion of
 a DWARF expression can change the effective type. This includes
-portions which are called from other DWARF expressions.
+portions which are called from DWARF procedures.
 
-Some members of the GPU team were concerned that this would force all
-DWARF expressions to have a type and that this type was not limited to
-base types. Many DWARF operations are currently only defined for base
-types to allow the implementaiton of consumers to be more practically
-feasable. This proposal does not force locations to have
-types. Locations continue to be typeless. This changes the context's
-Current Object's type.
+### Expressing encoding as types
+
+This proposal does not force locations to have types. Locations
+continue to be typeless. Thus intermediate locations generated in the
+process of arriving at the final location still do not have a
+type. This only provides an additional type within the context's
+Current Object's (See: 3.1 DWARF Expression Evaluation Context) to
+allow the consumer to have the information that it needs to interpret
+the encoding of the bits found in the storage at the location.
+
+When a consumer is evaluating an expression, in almost all cases it is
+evaluating the expression to ultimately get the location of a
+variable. That variable has the declared
+type. `DW_OP_set_effective_encoding` does not change the type of the
+variable declared in source. It simply provides a different type that
+the consumer can use when interpreting the encoding of the variable
+when it is in storage pointed to by the location. When the variable is
+a scalar, the effective encoding of a variable will be an
+architectural base type.  However, if the variable is an aggregate, an
+artificial type DIE will need to be created to reflect any size and
+layout differences in the aggregate.
+
+Some members of the GPU team were adamant that the variable's type did
+not change and did not want to use word "type" when describing the
+encoding of the storage referred to by location. They were concerned
+that this would force all DWARF expressions to have a type and that
+this type was not limited to base types. Many DWARF operations are
+currently only defined for base types to allow the implementation of
+consumers to be more practically feasible without reference to a type
+DIE. They wanted to directly refer to type properties such as those
+found in Table 6.1. The problem with this is that you often need to
+refer to several properties at once such as the size and its
+signedness and the way to contain all of that information in DWARF is
+with a type. (See Chapter 6). This does not change the special place
+that base types have within an architecture. A consumer must have an
+intrinsic understanding of the properties defining the encoding of
+base types without referring to a DIE.
+
+It is only when handling aggregates where the size or layout is
+changed, that a consumer must refer to a new DIE for the effective
+encoding. In those cases, the DIE for the original aggregate must
+already be referred to when processing the encoding of the variable.
+
+### Backwards compatibility
+
+In several of these cases, there are existing workarounds within
+consumers to resolve some of the ambiguities with some scalar
+types. For example, there is special code within many consumers to
+handle the widening of a type when it is promoted to a register. These
+workarounds do work in many but not all situations. However, these
+workarounds are not universally implemented in consumers. If
+producers, do not implement this feature or consumers do not honor
+this operator, then these consumers with these workarounds will
+continue to operate as they do currently.
+
+There are currently no known examples where a consumer or a producer
+applies a workaround to an aggregate type. However, if a producer does
+use `DW_OP_set_effective_encoding` and the consumer does not implement
+the operation they likely will not be able to interpret the encoding
+of the variable correctly.
 
 ## PROPOSAL
 
@@ -347,29 +482,29 @@ Operations"
 
 In section 3.6 add an operation after `DW_OP_push_lane`
 
->    DW_OP_refine_type([ULEB] DIE offset for type)
+>    DW_OP_set_effective_encoding([ULEB] DIE offset for type)
 >
->    `DW_OP_refine_type` changes the effective type of the current
->    object of the context (See section 3.1 pg. 49). This has the
->    effect informing the consumer that the type has been changed by
->    the compiler. It takes one operand, which is an ULEB integer that
->    represents the offset of a debugging information entry for a type
->    in the current compilation unit.
+>    `DW_OP_set_effective_encoding` changes the effective type of the
+>    current object of the context (See section 3.1 pg. 49). This has
+>    the effect informing the consumer that the type has been changed
+>    by the compiler. It takes one operand, which is an ULEB integer
+>    that represents the offset of a debugging information entry for a
+>    type in the current compilation unit.
 >
 >    This operator cannot be used in cases where the DWARF expression
 >    doesn't have a current object in its context such as when
 >    evaluating expressions restoring a register as part of CFI.
 
-In section 7.4.2 add another bullet point below the one concerning
-`DW_OP_push_object_location` which says:
+In section 7.4.2 add another operation the one concerning
+`DW_OP_push_object_location` so that it says says:
 
->    * `DW_OP_refine_type` is not meaningful in an operand of these
->      instructions because there is no object context whose type can
->      be changed.
+>    * `DW_OP_set_effective_encoding` and `DW_OP_push_object_location`
+>      are not meaningful in an operand of these instructions because
+>      there is no object context whose type can be changed.
 
 Add a new section to Appendix D
 
->    D.<n> Refined Type Examples
+>    D.<n> Set Effective Encoding Examples
 >
 >    Consider a C++-like program as in Figure D.X where a pointer
 >    always points to a derived instance.
@@ -383,7 +518,7 @@ Add a new section to Appendix D
 >                DW_AT_type(reference to 2$ "Base *")
 >                DW_AT_location(
 >                        DW_OP_reg0;
->                        DW_OP_refined_type( reference to $5 "Derived")
+>                        DW_OP_set_effective_encoding( reference to $5 "Derived")
 >
 >        2$: DW_TAG_pointer_type
 >                DW_AT_type(reference to $4 "Base")
@@ -411,8 +546,8 @@ Add a new section to Appendix D
 >        }
 >        ...
 >
->    Refined type information can be given in a location list, as
->    shown in Figure D.X.
+>    The effective encoding information about a variable can be given
+>    in a location list, as shown in Figure D.X.
 >
 >        1$: DW_TAG_variable
 >                DW_AT_name("bp")
@@ -437,10 +572,10 @@ Add a new section to Appendix D
 >        ! .debug_loclists section.
 >        $9: DW_LLE_start_end[PC1 .. PC2) ! Then-block range.
 >                DW_OP_reg0
->                DW_OP_refined_type(reference to $3 "Derived *")
+>                DW_OP_set_effective_encoding(reference to $3 "Derived *")
 >            DW_LLE_start_end[PC3 .. PC4) ! Else-block range.
 >                DW_OP_reg0
->                DW_OP_refined_type(reference to $4 "DerivedTwo *")
+>                DW_OP_set_effective_encoding(reference to $4 "DerivedTwo *")
 >            DW_LLE_end_of_list
 >
 >    Consider the C++ example where a variable resides in memory but
@@ -498,5 +633,5 @@ Add a new section to Appendix D
 >                DW_OP_reg1
 >                DW_OP_lit0 DW_OP_lit1
 >                DW_OP_overlay
->                DW_OP_refine_type <class __foo_refined_1>
+>                DW_OP_set_effective_encodingy <class __foo_refined_1>
 >
